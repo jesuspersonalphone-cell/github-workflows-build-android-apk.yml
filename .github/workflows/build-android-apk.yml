@@ -1,0 +1,76 @@
+name: Build DigiTwin Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "03-android-shell/**"
+      - ".github/workflows/build-android-apk.yml"
+  pull_request:
+    paths:
+      - "03-android-shell/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+    inputs:
+      worker_base_url:
+        description: "Worker API base URL (overrides BuildConfig.WORKER_BASE_URL)"
+        required: false
+        default: "http://10.0.2.2:8080"
+      build_type:
+        description: "APK build variant"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 34 platform and build-tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build Android APK
+        working-directory: 03-android-shell
+        env:
+          WORKER_BASE_URL: ${{ github.event.inputs.worker_base_url || vars.WORKER_BASE_URL || 'http://10.0.2.2:8080' }}
+        run: |
+          if [ "${{ github.event.inputs.build_type || 'debug' }}" = "release" ]; then
+            gradle assembleRelease --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: digitwin-apk-${{ github.event.inputs.build_type || 'debug' }}
+          path: 03-android-shell/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30

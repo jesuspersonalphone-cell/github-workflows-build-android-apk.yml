@@ -1,0 +1,6 @@
+{
+  "name": "DigiTwin APK Builder",
+  "description": "Updated DigiTwin implementation bundle and GitHub Actions Android APK build pipeline for ubuntu-latest with JDK 17 and Android SDK 34.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
